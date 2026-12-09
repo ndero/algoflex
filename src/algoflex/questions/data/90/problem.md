@@ -5,7 +5,7 @@ Roman numerals are represented by seven different symbols:
 
 Symbol| I | V | X | L | C | D | M | 
 ------|---|---|---|---|---|---|---|
-Value | 1 | 5 | 10 | 50 | 100 | 50 | 1000
+Value | 1 | 5 | 10 | 50 | 100 | 500 | 1000
 
 Roman numerals are usually written from **largest to smallest** and are added together. For example:
 
