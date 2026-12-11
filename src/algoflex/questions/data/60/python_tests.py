@@ -4,7 +4,7 @@ from itertools import combinations
 
 # Helper to compute expected sorted combinations
 def expected_combinations(s, k):
-    return sorted(["".join(c) for c in combinations(s, k)])
+    return ["".join(c) for c in combinations(s, k)]
 
 
 # Test data

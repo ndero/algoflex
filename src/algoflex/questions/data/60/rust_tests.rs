@@ -22,7 +22,6 @@ fn generate_expected_combinations(s: &str, k: usize) -> Vec<String> {
             result.push(combo);
         }
     }
-    result.sort();
     result
 }
 
