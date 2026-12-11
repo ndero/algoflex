@@ -1,7 +1,7 @@
 ### Combinations
-Given a string `s` and a positive integer `k`, return all possible combinations of s of size k.
+Given a string `s` and a positive integer `k`, return all possible combinations of `s` of size `k`.
 
-Return the combinations sorted lexicographically.
+Return the combinations in order i.e in the order in which the characters appear in `s` from left to right.
 
 Are your hands tied without python's itertools 😅?
 
