@@ -87,7 +87,7 @@ class HomeScreen(App):
         Level.EDGY: "red 70%",
     }
 
-    index: reactive[int] = reactive(0, bindings=True)
+    index: reactive[int] = reactive(0, bindings=True, init=False, always_update=True)
     show_dashboard: reactive[bool] = reactive(False)
 
     @property
