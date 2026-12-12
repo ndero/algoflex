@@ -1,3 +1,5 @@
+import hashlib
+import secrets
 import sqlite3
 from pathlib import Path
 from typing import Literal
@@ -53,6 +55,11 @@ def get_db(db_path: Path | None = None) -> sqlite3.Connection:
             updated_at REAL NOT NULL,
             PRIMARY KEY (problem_id, lang_id),
             FOREIGN KEY (lang_id) REFERENCES languages(lang_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS settings (
+        key   TEXT PRIMARY KEY,
+        value TEXT NOT NULL
         );
 
         CREATE INDEX IF NOT EXISTS idx_attempts_problem
@@ -321,3 +328,55 @@ def delete_draft(problem_id: int, lang_id: Language = Language.PYTHON) -> None:
             """,
             (problem_id, lang_id),
         )
+
+
+# persist shuffle order of questions across sessions using a seed stored in the database.
+def get_shuffle_seed() -> int | None:
+    row = (
+        get_db()
+        .execute("SELECT value FROM settings WHERE key = 'shuffle_seed'")
+        .fetchone()
+    )
+    return int(row["value"]) if row else None
+
+
+def new_shuffle_seed() -> int:
+    seed = secrets.randbits(64)
+    db = get_db()
+    db.execute(
+        "INSERT INTO settings(key, value) VALUES('shuffle_seed', ?) "
+        "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (str(seed),),
+    )
+    db.commit()
+    return seed
+
+
+def order_problems(problem_ids: list[int], seed: int | None) -> list[int]:
+    if seed is None:
+        return list(problem_ids)
+
+    def key(pid: int) -> bytes:
+        return hashlib.blake2b(f"{seed}:{pid}".encode(), digest_size=8).digest()
+
+    return sorted(problem_ids, key=key)
+
+
+# store last question user navigated to, so that we can restore it on next launch.
+def get_last_index() -> int | None:
+    row = (
+        get_db()
+        .execute("SELECT value FROM settings WHERE key = 'last_index'")
+        .fetchone()
+    )
+    return int(row["value"]) if row else None
+
+
+def set_last_index(index: int) -> None:
+    db = get_db()
+    db.execute(
+        "INSERT INTO settings(key, value) VALUES('last_index', ?) "
+        "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (str(index),),
+    )
+    db.commit()

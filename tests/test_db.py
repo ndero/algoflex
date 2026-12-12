@@ -34,7 +34,7 @@ class TestSchema:
             )
         }
 
-        assert tables >= {"languages", "attempts", "drafts"}
+        assert tables >= {"languages", "attempts", "drafts", "settings"}
 
     def test_languages_are_initialized(self, test_db):
         rows = test_db.execute(
@@ -346,3 +346,169 @@ class TestDrafts:
 
     def test_delete_missing_draft_is_noop(self, test_db):
         db.delete_draft(999, db.Language.PYTHON)
+
+
+class TestShuffleSeed:
+    def test_get_seed_returns_none_when_never_set(self, test_db):
+        assert db.get_shuffle_seed() is None
+
+    def test_new_seed_persists_value(self, test_db):
+        seed = db.new_shuffle_seed()
+
+        assert db.get_shuffle_seed() == seed
+
+    def test_new_seed_returns_non_negative_int(self, test_db):
+        seed = db.new_shuffle_seed()
+
+        assert isinstance(seed, int)
+        assert 0 <= seed < 2**64
+
+    def test_new_seed_overwrites_previous(self, test_db):
+        db.new_shuffle_seed()
+        second = db.new_shuffle_seed()
+
+        rows = (
+            db.get_db()
+            .execute("SELECT value FROM settings WHERE key = 'shuffle_seed'")
+            .fetchall()
+        )
+
+        # exactly one row (the upsert replaced, it didn't insert a second)
+        assert len(rows) == 1
+        assert int(rows[0]["value"]) == second
+
+    def test_get_seed_reads_directly_inserted_value(self, test_db):
+        conn = db.get_db()
+        conn.execute(
+            "INSERT INTO settings(key, value) VALUES('shuffle_seed', ?)",
+            ("12345",),
+        )
+        conn.commit()
+
+        assert db.get_shuffle_seed() == 12345
+
+    def test_get_seed_ignores_other_settings_keys(self, test_db):
+        conn = db.get_db()
+        conn.execute(
+            "INSERT INTO settings(key, value) VALUES(?, ?)",
+            ("theme", "dark"),
+        )
+        conn.commit()
+
+        assert db.get_shuffle_seed() is None
+
+
+class TestOrderProblems:
+    def test_none_seed_preserves_input_order(self):
+        assert db.order_problems([3, 1, 2], None) == [3, 1, 2]
+
+    def test_none_seed_returns_new_list(self):
+        original = [3, 1, 2]
+
+        result = db.order_problems(original, None)
+
+        assert result == original
+        assert result is not original
+
+    def test_same_seed_gives_same_order(self):
+        ids = list(range(50))
+
+        assert db.order_problems(ids, seed=42) == db.order_problems(ids, seed=42)
+
+    def test_different_seeds_give_different_order(self):
+        ids = list(range(50))
+
+        assert db.order_problems(ids, seed=1) != db.order_problems(ids, seed=2)
+
+    def test_result_is_permutation_of_input(self):
+        ids = list(range(50))
+
+        assert sorted(db.order_problems(ids, seed=42)) == sorted(ids)
+
+    def test_does_not_mutate_input(self):
+        ids = [3, 1, 2]
+
+        db.order_problems(ids, seed=42)
+
+        assert ids == [3, 1, 2]
+
+    def test_order_independent_of_input_order(self):
+        a = db.order_problems([3, 1, 2], seed=42)
+        b = db.order_problems([1, 2, 3], seed=42)
+        c = db.order_problems([2, 3, 1], seed=42)
+
+        assert a == b == c
+
+    def test_seed_zero_is_distinct_from_none(self):
+        ids = list(range(20))
+
+        # 0 must be treated as a real seed, not as "no shuffle"
+        assert db.order_problems(ids, seed=0) != db.order_problems(ids, None)
+
+    def test_empty_input(self):
+        assert db.order_problems([], seed=42) == []
+
+    def test_single_problem(self):
+        assert db.order_problems([7], seed=42) == [7]
+
+    def test_relative_order_stable_when_problems_removed(self):
+        full = [1, 2, 3, 4, 5]
+        subset = [1, 3, 5]
+
+        full_order = db.order_problems(full, seed=42)
+        subset_order = db.order_problems(subset, seed=42)
+
+        # removing problems must not reshuffle the survivors relative to each other
+        assert subset_order == [pid for pid in full_order if pid in subset]
+
+
+class TestShuffleRoundTrip:
+    def test_persisted_seed_drives_the_same_order(self, test_db):
+        ids = list(range(50))
+
+        seed = db.new_shuffle_seed()
+        persisted = db.get_shuffle_seed()
+
+        assert persisted == seed
+        assert db.order_problems(ids, seed=persisted) == db.order_problems(
+            ids, seed=seed
+        )
+
+
+class TestLastIndex:
+    def test_get_returns_none_when_never_set(self, test_db):
+        assert db.get_last_index() is None
+
+    def test_set_persists_value(self, test_db):
+        db.set_last_index(5)
+
+        assert db.get_last_index() == 5
+
+    def test_zero_is_a_valid_value(self, test_db):
+        db.set_last_index(0)
+
+        assert db.get_last_index() == 0
+
+    def test_set_overwrites_previous(self, test_db):
+        db.set_last_index(1)
+        db.set_last_index(2)
+
+        rows = (
+            db.get_db()
+            .execute("SELECT value FROM settings WHERE key = 'last_index'")
+            .fetchall()
+        )
+
+        assert len(rows) == 1
+        assert db.get_last_index() == 2
+
+    def test_coexists_with_shuffle_seed(self, test_db):
+        db.set_last_index(3)
+        db.new_shuffle_seed()
+
+        assert db.get_last_index() == 3
+
+    def test_ignores_other_settings_keys(self, test_db):
+        db.new_shuffle_seed()
+
+        assert db.get_last_index() is None

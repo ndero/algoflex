@@ -1,4 +1,3 @@
-from random import shuffle
 from typing import ClassVar
 
 from textual.app import App, ComposeResult
@@ -13,8 +12,13 @@ from algoflex.dashboard import Dashboard
 from algoflex.db import (
     get_best_attempts,
     get_draft,
+    get_last_index,
     get_problem_pass_ratio,
     get_recent_attempts,
+    get_shuffle_seed,
+    new_shuffle_seed,
+    order_problems,
+    set_last_index,
 )
 from algoflex.questions import questions
 from algoflex.search import SearchScreen
@@ -58,7 +62,8 @@ class HomeScreen(App):
         Binding("a", "attempt", "attempt", tooltip="Attempt this question"),
         Binding("p", "previous", "previous", tooltip="Previous question"),
         Binding("n", "next", "next", tooltip="Next question"),
-        Binding("s", "search", "search"),
+        Binding("s", "search", "search", tooltip="Search for a question"),
+        Binding("ctrl+s", "shuffle", "shuffle", tooltip="Shuffle questions"),
         Binding("d", "dashboard", "dashboard", tooltip="Show dashboard"),
     ]
 
@@ -87,8 +92,16 @@ class HomeScreen(App):
         Level.EDGY: "red 70%",
     }
 
-    index: reactive[int] = reactive(0, bindings=True, init=False, always_update=True)
+    index: reactive[int] = reactive(0, bindings=True, always_update=True)
     show_dashboard: reactive[bool] = reactive(False)
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self._widgets_ready = False
+
+        self.problems = order_problems(list(questions.ids), seed=get_shuffle_seed())
+        last = get_last_index()
+        self.index = last if last is not None and 0 <= last < len(self.problems) else 0
 
     @property
     def question(self) -> Question:
@@ -103,14 +116,11 @@ class HomeScreen(App):
         yield Title()
         with VerticalScroll():
             yield Dashboard().data_bind(HomeScreen.show_dashboard)
-            yield Problem("")
+            yield Problem(self.question.markdown)
             yield StatScreen()
         yield Footer()
 
     def on_mount(self) -> None:
-        self.problems = list(questions.ids)
-        shuffle(self.problems)
-
         self.passed = self.query_one("#passed", Static)
         self.last = self.query_one("#last", Static)
         self.best = self.query_one("#best", Static)
@@ -118,8 +128,14 @@ class HomeScreen(App):
         self.problem = self.query_one(Problem)
         self.markdown = self.problem.query_one(Markdown)
 
-    def watch_index(self) -> None:
         self.update_problem_view()
+        self._widgets_ready = True
+
+    def watch_index(self) -> None:
+        if not self._widgets_ready:
+            return
+        self.update_problem_view()
+        set_last_index(self.index)
 
     def get_problem_details(self) -> tuple:
         markdown, level = self.question.markdown, self.question.level
@@ -190,6 +206,13 @@ class HomeScreen(App):
             self.show_dashboard = False
         self.push_screen(SearchScreen(), on_close)
 
+    def action_shuffle(self) -> None:
+        if self.show_dashboard:
+            self.show_dashboard = False
+
+        self.problems = order_problems(self.problems, seed=new_shuffle_seed())
+        self.index = 0
+
     def action_dashboard(self) -> None:
         self.show_dashboard = not self.show_dashboard
 
@@ -205,6 +228,7 @@ class HomeScreen(App):
             "next",
             "previous",
             "search",
+            "shuffle",
             "dashboard",
         }:
             return False

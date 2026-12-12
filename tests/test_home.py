@@ -93,12 +93,22 @@ def fake_questions(monkeypatch):
 
 
 @pytest.fixture
-def deterministic_shuffle(monkeypatch):
-    monkeypatch.setattr(home, "shuffle", lambda values: None)
+def stub_db(monkeypatch):
+    """Replace every DB function HomeScreen touches with a harmless stub."""
+    monkeypatch.setattr(home, "get_shuffle_seed", lambda: None)
+    monkeypatch.setattr(home, "get_last_index", lambda: None)
+    monkeypatch.setattr(home, "set_last_index", lambda index: None)
+    monkeypatch.setattr(home, "new_shuffle_seed", lambda: 0)
+    monkeypatch.setattr(home, "get_problem_pass_ratio", lambda problem_id: (0, 0))
+    monkeypatch.setattr(home, "get_recent_attempts", lambda *, n, problem_id=None: [])
+    monkeypatch.setattr(home, "get_best_attempts", lambda *, n, problem_id=None: [])
+    monkeypatch.setattr(home, "get_draft", lambda *, problem_id, lang_id: None)
+    monkeypatch.setattr(home, "fmt_secs", lambda s: str(s))
+    monkeypatch.setattr(home, "time_ago", lambda t: "just now")
 
 
 @pytest.fixture
-def home_app(fake_questions, deterministic_shuffle):
+def home_app(fake_questions, stub_db):
     return HomeTestApp()
 
 
@@ -159,6 +169,42 @@ def capture_search_callback(monkeypatch, app):
     monkeypatch.setattr(home, "SearchScreen", FakeSearchScreen)
     monkeypatch.setattr(app, "push_screen", fake_push_screen)
     return captured
+
+
+# last index persistence tests
+class TestRestoreLastIndex:
+    def test_restores_last_index(self, fake_questions, monkeypatch):
+        monkeypatch.setattr(home, "get_shuffle_seed", lambda: None)
+        monkeypatch.setattr(home, "get_last_index", lambda: 2)
+
+        app = HomeTestApp()
+
+        assert app.index == 2
+        assert app.question.id == 3
+
+    def test_defaults_to_zero_when_no_saved_index(self, fake_questions, monkeypatch):
+        monkeypatch.setattr(home, "get_shuffle_seed", lambda: None)
+        monkeypatch.setattr(home, "get_last_index", lambda: None)
+
+        app = HomeTestApp()
+
+        assert app.index == 0
+
+    def test_ignores_out_of_bounds_saved_index(self, fake_questions, monkeypatch):
+        monkeypatch.setattr(home, "get_shuffle_seed", lambda: None)
+        monkeypatch.setattr(home, "get_last_index", lambda: 999)
+
+        app = HomeTestApp()
+
+        assert app.index == 0
+
+    def test_ignores_negative_saved_index(self, fake_questions, monkeypatch):
+        monkeypatch.setattr(home, "get_shuffle_seed", lambda: None)
+        monkeypatch.setattr(home, "get_last_index", lambda: -1)
+
+        app = HomeTestApp()
+
+        assert app.index == 0
 
 
 # StatScreen
@@ -537,6 +583,137 @@ class TestActionSearch:
             assert home_app.index == 1
 
 
+class TestActionShuffle:
+    @pytest.mark.asyncio
+    async def test_wires_current_problems_and_new_seed(self, home_app, monkeypatch):
+        captured = {}
+        sentinel_seed = 12345
+
+        def fake_order_problems(problems, seed):
+            captured["problems"] = list(problems)
+            captured["seed"] = seed
+            return list(reversed(problems))
+
+        monkeypatch.setattr(home, "new_shuffle_seed", lambda: sentinel_seed)
+        monkeypatch.setattr(home, "order_problems", fake_order_problems)
+
+        async with home_app.run_test():
+            original = list(home_app.problems)
+
+            home_app.action_shuffle()
+
+            assert captured["problems"] == original
+            assert captured["seed"] == sentinel_seed
+            assert home_app.problems == list(reversed(original))
+
+    @pytest.mark.asyncio
+    async def test_calls_new_shuffle_seed_once(self, home_app, monkeypatch):
+        calls = []
+
+        def tracking_seed():
+            calls.append(1)
+            return 42
+
+        monkeypatch.setattr(home, "new_shuffle_seed", tracking_seed)
+        monkeypatch.setattr(home, "order_problems", lambda p, seed: list(p))
+
+        async with home_app.run_test():
+            home_app.action_shuffle()
+
+            assert len(calls) == 1
+
+    @pytest.mark.asyncio
+    async def test_resets_index_to_zero(self, home_app, monkeypatch):
+        monkeypatch.setattr(home, "new_shuffle_seed", lambda: 42)
+        monkeypatch.setattr(home, "order_problems", lambda p, seed: list(p))
+
+        async with home_app.run_test():
+            home_app.index = len(home_app.problems) - 1
+
+            home_app.action_shuffle()
+
+            assert home_app.index == 0
+
+    @pytest.mark.asyncio
+    async def test_hides_dashboard(self, home_app, monkeypatch):
+        monkeypatch.setattr(home, "new_shuffle_seed", lambda: 42)
+        monkeypatch.setattr(home, "order_problems", lambda p, seed: list(p))
+
+        async with home_app.run_test() as pilot:
+            home_app.show_dashboard = True
+
+            home_app.action_shuffle()
+            await pilot.pause()
+
+            assert home_app.show_dashboard is False
+
+    @pytest.mark.asyncio
+    async def test_deterministic_with_same_seed(self, home_app, monkeypatch):
+        monkeypatch.setattr(home, "new_shuffle_seed", lambda: 42)
+
+        async with home_app.run_test():
+            original = list(home_app.problems)
+
+            home_app.action_shuffle()
+            first = list(home_app.problems)
+
+            home_app.problems = original
+            home_app.action_shuffle()
+
+            assert home_app.problems == first
+            assert home_app.problems == home.order_problems(original, seed=42)
+
+    @pytest.mark.asyncio
+    async def test_shuffle_at_index_zero_refreshes_view(self, home_app, monkeypatch):
+        """At index 0, `self.index = 0` is a no-op for the reactive watcher, so
+        action_shuffle must refresh the view explicitly. Without this the user
+        clicks Shuffle and sees no change."""
+        view_calls = []
+        monkeypatch.setattr(
+            home_app, "update_problem_view", lambda: view_calls.append(1)
+        )
+        monkeypatch.setattr(home, "new_shuffle_seed", lambda: 42)
+        monkeypatch.setattr(
+            home, "order_problems", lambda problems, seed: list(reversed(problems))
+        )
+
+        async with home_app.run_test():
+            assert home_app.index == 0
+            view_calls.clear()
+
+            home_app.action_shuffle()
+
+            assert view_calls, "shuffle at index 0 must refresh the view"
+
+    @pytest.mark.asyncio
+    async def test_shuffle_from_non_zero_refreshes_and_persists(
+        self, home_app, monkeypatch
+    ):
+        """The other half of the contract: from index != 0, the reactive watcher
+        handles refresh and last_index persistence."""
+        view_calls = []
+        saved = []
+        monkeypatch.setattr(
+            home_app, "update_problem_view", lambda: view_calls.append(1)
+        )
+        monkeypatch.setattr(home, "set_last_index", lambda i: saved.append(i))
+        monkeypatch.setattr(home, "new_shuffle_seed", lambda: 42)
+        monkeypatch.setattr(
+            home, "order_problems", lambda problems, seed: list(problems)
+        )
+
+        async with home_app.run_test():
+            home_app.index = 2
+            view_calls.clear()
+            saved.clear()
+
+            home_app.action_shuffle()
+
+            assert home_app.index == 0
+            assert view_calls, "watcher must refresh the view"
+            assert saved == [0], "watcher must persist the new index"
+
+
 # Action availability
 class TestActionAvailability:
     @pytest.mark.parametrize(
@@ -546,6 +723,7 @@ class TestActionAvailability:
             ("next", True),
             ("previous", None),
             ("search", True),
+            ("shuffle", True),
             ("dashboard", True),
         ],
     )
@@ -563,6 +741,7 @@ class TestActionAvailability:
             ("next", None),
             ("previous", True),
             ("search", True),
+            ("shuffle", True),
             ("dashboard", True),
         ],
     )
@@ -582,6 +761,7 @@ class TestActionAvailability:
             assert home_app.check_action("next", []) is True
             assert home_app.check_action("previous", []) is True
             assert home_app.check_action("search", []) is True
+            assert home_app.check_action("shuffle", []) is True
             assert home_app.check_action("dashboard", []) is True
 
     @pytest.mark.asyncio
@@ -593,4 +773,5 @@ class TestActionAvailability:
             assert home_app.check_action("next", []) is False
             assert home_app.check_action("previous", []) is False
             assert home_app.check_action("search", []) is False
+            assert home_app.check_action("shuffle", []) is False
             assert home_app.check_action("dashboard", []) is False
