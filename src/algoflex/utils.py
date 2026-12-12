@@ -65,10 +65,25 @@ def fmt_secs(tm: float | str) -> str:
     return unit(secs, "second")
 
 
-def midnight() -> float:
-    """Return today's local midnight as a UTC Unix timestamp."""
+def _period_start(**kwargs) -> float:
+    """Return the start of a period (day, week, month, year) as a UTC Unix timestamp."""
     local_tz = datetime.now().astimezone().tzinfo
     now = datetime.now(local_tz)
-    midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    period_start = now.replace(**kwargs, hour=0, minute=0, second=0, microsecond=0)
 
-    return midnight.astimezone(UTC).timestamp()
+    return period_start.astimezone(UTC).timestamp()
+
+
+def day_start() -> float:
+    """Return today's local midnight as a UTC Unix timestamp."""
+    return _period_start()
+
+
+def month_start() -> float:
+    """Return the start of the current month as a UTC Unix timestamp."""
+    return _period_start(day=1)
+
+
+def year_start() -> float:
+    """Return the start of the current year as a UTC Unix timestamp."""
+    return _period_start(month=1, day=1)

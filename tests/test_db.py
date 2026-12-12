@@ -204,7 +204,7 @@ class TestAttempts:
         ]
 
     def test_attempts_today_counts_today_only(self, test_db, monkeypatch):
-        monkeypatch.setattr(db, "midnight", lambda: 100.0)
+        monkeypatch.setattr(db, "day_start", lambda: 100.0)
 
         for problem_id, status, created_at in [
             (1, db.RunStatus.PASSED, 99.0),  # yesterday
@@ -214,7 +214,33 @@ class TestAttempts:
         ]:
             self.add(problem_id=problem_id, status=status, created_at=created_at)
 
-        assert db.get_attempts_today() == (2, 3)
+        assert db.get_attempts_for_period() == (2, 3)
+
+    def test_attempts_this_month_counts_this_month_only(self, test_db, monkeypatch):
+        monkeypatch.setattr(db, "month_start", lambda: 100.0)
+
+        for problem_id, status, created_at in [
+            (1, db.RunStatus.PASSED, 99.0),  # last month
+            (1, db.RunStatus.PASSED, 100.0),  # this month
+            (2, db.RunStatus.FAILED, 110.0),  # this month
+            (3, db.RunStatus.PASSED, 120.0),  # this month
+        ]:
+            self.add(problem_id=problem_id, status=status, created_at=created_at)
+
+        assert db.get_attempts_for_period("month") == (2, 3)
+
+    def test_attempts_this_year_counts_this_year_only(self, test_db, monkeypatch):
+        monkeypatch.setattr(db, "year_start", lambda: 100.0)
+
+        for problem_id, status, created_at in [
+            (1, db.RunStatus.PASSED, 99.0),  # last year
+            (1, db.RunStatus.PASSED, 100.0),  # this year
+            (2, db.RunStatus.FAILED, 110.0),  # this year
+            (3, db.RunStatus.PASSED, 120.0),  # this year
+        ]:
+            self.add(problem_id=problem_id, status=status, created_at=created_at)
+
+        assert db.get_attempts_for_period("year") == (2, 3)
 
     def test_passed_problem_ids(self, test_db):
         for problem_id, status in (

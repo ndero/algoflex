@@ -1,10 +1,11 @@
 import sqlite3
 from pathlib import Path
+from typing import Literal
 
 from platformdirs import user_data_dir
 
 from algoflex.types import Attempt, Draft, Language, RunStatus
-from algoflex.utils import midnight
+from algoflex.utils import day_start, month_start, year_start
 
 APP_NAME = "algoflex"
 _CONNECTION: sqlite3.Connection | None = None
@@ -193,24 +194,47 @@ def get_best_attempts(n: int = 1, problem_id: int | None = None) -> list[sqlite3
     ).fetchall()
 
 
-def get_attempts_today() -> tuple[int, int]:
+def get_attempts_for_period(
+    period: Literal["day", "month", "year"] = "day", lang_id: Language | None = None
+) -> tuple[int, int]:
     db = get_db()
+
+    options = {"day": day_start(), "month": month_start(), "year": year_start()}
+
+    if lang_id is None:
+        row = db.execute(
+            """
+            SELECT
+                COUNT(DISTINCT CASE WHEN status = ? THEN problem_id END) AS passed,
+                COUNT(*) AS total
+            FROM attempts
+            WHERE created_at >= ?
+            """,
+            (
+                RunStatus.PASSED,
+                options[period],
+            ),
+        ).fetchone()
+
+        return row["passed"], row["total"]
 
     row = db.execute(
         """
         SELECT
-            COUNT(DISTINCT CASE WHEN status = ? THEN problem_id END) AS today_passed,
-            COUNT(*) AS today_total
+            COUNT(DISTINCT CASE WHEN status = ? THEN problem_id END) AS passed,
+            COUNT(*) AS total
         FROM attempts
         WHERE created_at >= ?
+            AND lang_id = ?
         """,
         (
             RunStatus.PASSED,
-            midnight(),
+            options[period],
+            lang_id,
         ),
     ).fetchone()
 
-    return row["today_passed"], row["today_total"]
+    return row["passed"], row["total"]
 
 
 def get_passed_problem_ids() -> set[int]:

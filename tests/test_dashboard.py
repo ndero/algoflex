@@ -1,7 +1,9 @@
 from types import SimpleNamespace
 from typing import ClassVar
+from unittest.mock import MagicMock
 
 import pytest
+from rich.table import Table
 from textual.app import App, ComposeResult
 from textual.widgets import Digits, Label, Markdown, ProgressBar, Static
 
@@ -262,7 +264,7 @@ class TestTodayHighlight:
     def test_reads_attempts_today_and_comment(self, monkeypatch):
         widget = Dashboard()
 
-        monkeypatch.setattr(dashboard, "get_attempts_today", lambda: (3, 7))
+        monkeypatch.setattr(dashboard, "get_attempts_for_period", lambda period: (3, 7))
         monkeypatch.setattr(
             widget,
             "get_highlight_comment",
@@ -391,7 +393,7 @@ class TestUpdateHighlight:
     async def test_hides_highlight_when_no_attempts(
         self, dashboard_app, fake_questions, monkeypatch
     ):
-        monkeypatch.setattr(dashboard, "get_attempts_today", lambda: (0, 0))
+        monkeypatch.setattr(dashboard, "get_attempts_for_period", lambda period: (0, 0))
 
         async with dashboard_app.run_test():
             widget = dashboard_app.query_one(Dashboard)
@@ -406,7 +408,7 @@ class TestUpdateHighlight:
     async def test_displays_today_summary(
         self, dashboard_app, fake_questions, monkeypatch
     ):
-        monkeypatch.setattr(dashboard, "get_attempts_today", lambda: (2, 4))
+        monkeypatch.setattr(dashboard, "get_attempts_for_period", lambda period: (2, 4))
         monkeypatch.setattr(dashboard, "choice", lambda values: values[0])
 
         async with dashboard_app.run_test():
@@ -493,3 +495,93 @@ class TestReactiveVisibility:
             assert widget.progress_bar.progress == (
                 Level.BREEZY + Level.STEADY + Level.EDGY
             )
+
+
+# solved problems summary
+class TestSolvedProblems:
+    @staticmethod
+    def _fake_attempts(values: dict):
+        """Return a fake `get_attempts_for_period` keyed by period."""
+        return lambda period, lang_id=None: values[period]
+
+    def test_get_stats_returns_a_row_per_language(self, monkeypatch):
+        widget = Dashboard()
+        monkeypatch.setattr(
+            dashboard,
+            "get_attempts_for_period",
+            self._fake_attempts({"day": (0, 0), "month": (0, 0), "year": (0, 0)}),
+        )
+
+        rows = widget.get_stats()
+
+        assert len(rows) == len(Language)
+        assert [row[0] for row in rows] == [lang.label for lang in Language]
+
+    def test_get_stats_queries_each_period_per_language(self, monkeypatch):
+        widget = Dashboard()
+        calls = []
+
+        def fake(period, lang_id=None):
+            calls.append((period, lang_id))
+            return 0, 0
+
+        monkeypatch.setattr(dashboard, "get_attempts_for_period", fake)
+
+        widget.get_stats()
+
+        expected = {
+            (period, lang) for lang in Language for period in ("day", "month", "year")
+        }
+        assert set(calls) == expected
+        assert len(calls) == len(expected)
+
+    def test_get_stats_formats_passed_counts(self, monkeypatch):
+        widget = Dashboard()
+        monkeypatch.setattr(
+            dashboard,
+            "get_attempts_for_period",
+            self._fake_attempts({"day": (1, 9), "month": (2, 9), "year": (3, 9)}),
+        )
+
+        rows = widget.get_stats()
+
+        for row in rows:
+            assert row[1:] == [
+                "[#0178D4]1[/]",
+                "[#0178D4]2[/]",
+                "[#0178D4]3[/]",
+            ]
+
+    def test_update_stats_builds_table_with_columns_and_rows(self, monkeypatch):
+        widget = Dashboard()
+        widget.stats = MagicMock()
+        monkeypatch.setattr(
+            dashboard,
+            "get_attempts_for_period",
+            self._fake_attempts({"day": (1, 9), "month": (2, 9), "year": (3, 9)}),
+        )
+
+        widget.update_stats()
+
+        table = widget.stats.update.call_args.args[0]
+        assert isinstance(table, Table)
+        assert [col.header for col in table.columns] == [
+            "",
+            "Today",
+            "This Month",
+            "This Year",
+        ]
+        assert table.row_count == len(Language)
+
+    def test_update_stats_sets_border_title(self, monkeypatch):
+        widget = Dashboard()
+        widget.stats = MagicMock()
+        monkeypatch.setattr(
+            dashboard,
+            "get_attempts_for_period",
+            lambda period, lang_id=None: (0, 0),
+        )
+
+        widget.update_stats()
+
+        assert widget.stats.border_title == "Solved problems"

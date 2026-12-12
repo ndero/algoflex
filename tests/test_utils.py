@@ -196,4 +196,22 @@ class TestMidnight:
 
         expected = datetime(2026, 9, 4, tzinfo=local_tz).astimezone(UTC).timestamp()
 
-        assert utils.midnight() == expected
+        assert utils.day_start() == expected
+
+    def test_returns_this_month_local_midnight_as_utc(self, freeze_datetime):
+        local_tz = datetime.now().astimezone().tzinfo
+        frozen_now = datetime(2026, 9, 4, 14, 37, 52, tzinfo=local_tz)
+        freeze_datetime(frozen_now)
+
+        expected = datetime(2026, 9, 1, tzinfo=local_tz).astimezone(UTC).timestamp()
+
+        assert utils.month_start() == expected
+
+    def test_returns_this_year_local_midnight_as_utc(self, freeze_datetime):
+        local_tz = datetime.now().astimezone().tzinfo
+        frozen_now = datetime(2026, 9, 4, 14, 37, 52, tzinfo=local_tz)
+        freeze_datetime(frozen_now)
+
+        expected = datetime(2026, 1, 1, tzinfo=local_tz).astimezone(UTC).timestamp()
+
+        assert utils.year_start() == expected

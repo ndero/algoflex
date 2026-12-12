@@ -1,5 +1,6 @@
 from random import choice
 
+from rich.table import Table
 from textual.app import ComposeResult
 from textual.containers import Center, Horizontal
 from textual.reactive import reactive
@@ -14,7 +15,7 @@ from textual.widgets import (
 )
 
 from algoflex.db import (
-    get_attempts_today,
+    get_attempts_for_period,
     get_best_attempts,
     get_most_attempted_problems,
     get_passed_problem_ids,
@@ -81,14 +82,17 @@ class Dashboard(Widget):
             height: 3;
         }
 
-        #today {
-            display: none;
+        #today, #stats {
             border: round white 50%;
             padding: 1 2;
             margin-bottom: 2;
             margin-left: 2;
             margin-right: 2;
             color: white 70%;
+        }
+
+        #today {
+            display: none;
         }
     }
     """
@@ -113,9 +117,10 @@ class Dashboard(Widget):
                 yield ProgressBar(show_eta=False, id="all")
             with Center():
                 yield Static("", id="today")
+                yield Static("", id="stats")
             with Collapsible(title="Recent Attempts", collapsed=False):
                 yield Markdown(id="recent")
-            with Collapsible(title="Most Attempted", collapsed=False):
+            with Collapsible(title="Most Attempted"):
                 yield Markdown(id="frequent")
             with Collapsible(title="Personal Bests"):
                 yield Markdown(id="best")
@@ -129,6 +134,7 @@ class Dashboard(Widget):
         self.edgy_total = self.query_one("#edgy_total", Label)
         self.progress_bar = self.query_one("#all", ProgressBar)
         self.today = self.query_one("#today", Static)
+        self.stats = self.query_one("#stats", Static)
         self.recent_markdown = self.query_one("#recent", Markdown)
         self.frequent_markdown = self.query_one("#frequent", Markdown)
         self.best_markdown = self.query_one("#best", Markdown)
@@ -169,6 +175,7 @@ class Dashboard(Widget):
             self.update_digits(breezy, steady, edgy)
             self.update_progress(progress)
             self.update_highlight()
+            self.update_stats()
             self.update_summary()
 
     def md_table(self, headers, rows) -> str:
@@ -185,6 +192,25 @@ class Dashboard(Widget):
         steady = len(self.steady.intersection(passed))
         edgy = len(self.edgy.intersection(passed))
         return breezy, steady, edgy
+
+    def get_stats(self):
+        """Return the number of problems passed for Python, Rust and SQL
+        across today, this month and this year.
+        Return them as a single row for each language, with the columns being the three periods."""
+
+        return [
+            [
+                Language(lang).label,
+                *[
+                    f"[#0178D4]{passed}[/]"
+                    for passed, _ in (
+                        get_attempts_for_period(period, lang)
+                        for period in ("day", "month", "year")
+                    )
+                ],
+            ]
+            for lang in Language
+        ]
 
     def get_summary(self) -> tuple[list, list, list]:
         recent_attempts = get_recent_attempts(n=9)
@@ -226,7 +252,7 @@ class Dashboard(Widget):
         return recent, frequent, fast
 
     def get_today_highlight(self) -> tuple[str, int, int]:
-        passed, total = get_attempts_today()
+        passed, total = get_attempts_for_period(period="day")
         comment = self.get_highlight_comment(passed, total)
         return comment, passed, total
 
@@ -267,3 +293,19 @@ class Dashboard(Widget):
         self.today.update(desc)
         self.today.border_title = "Today's highlight"
         self.today.display = True
+
+    def update_stats(self) -> None:
+        rows = self.get_stats()
+        table = Table(
+            show_header=True, header_style=None, box=None, expand=True, padding=(0, 1)
+        )
+
+        table.add_column("", justify="left", ratio=3)
+        for col in ("Today", "This Month", "This Year"):
+            table.add_column(col, justify="center", ratio=2)
+
+        for row in rows:
+            table.add_row(*row)
+
+        self.stats.update(table)
+        self.stats.border_title = "Solved problems"
