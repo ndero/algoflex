@@ -219,7 +219,8 @@ class Dashboard(Widget):
 
         recent = [
             (
-                ("✓ " if RunStatus(attempt["status"]) is RunStatus.PASSED else "x ")
+                RunStatus(attempt["status"]).icon
+                + " "
                 + q.get(attempt["problem_id"]).title,
                 q.get(attempt["problem_id"]).level.label,
                 Language(attempt["lang_id"]).label,
@@ -240,7 +241,7 @@ class Dashboard(Widget):
 
         fast = [
             (
-                "✓ " + q.get(attempt["problem_id"]).title,
+                "✔ " + q.get(attempt["problem_id"]).title,
                 q.get(attempt["problem_id"]).level.label,
                 Language(attempt["lang_id"]).label,
                 fmt_secs(attempt["elapsed"]),
@@ -297,7 +298,11 @@ class Dashboard(Widget):
     def update_stats(self) -> None:
         rows = self.get_stats()
         table = Table(
-            show_header=True, header_style=None, box=None, expand=True, padding=(0, 1)
+            show_header=True,
+            header_style=None,
+            box=None,
+            expand=True,
+            padding=(0, 1, 1, 1),
         )
 
         table.add_column("", justify="left", ratio=3)

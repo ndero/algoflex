@@ -107,7 +107,7 @@ class TestProblemList:
         async with search_app.run_test():
             assert search_app.screen.problems == [
                 (" ", 1, "Two Sum"),
-                ("✓", 2, "Valid Parentheses"),
+                ("✔", 2, "Valid Parentheses"),
                 (" ", 3, "Binary Search"),
                 (" ", 4, "Merge Intervals"),
             ]
@@ -120,7 +120,7 @@ class TestProblemList:
 
             assert len(labels) == 4
             assert str(labels[0].render()).startswith(" ")
-            assert str(labels[1].render()).startswith("✓")
+            assert str(labels[1].render()).startswith("✔")
 
     @pytest.mark.asyncio
     async def test_each_result_uses_problem_id_as_widget_id(self, search_app):

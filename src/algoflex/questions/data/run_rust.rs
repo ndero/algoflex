@@ -33,12 +33,12 @@ macro_rules! run_tests {
                     $call
                 })) {
                     Ok(result) if result == *expected => {
-                        println!("[b]✓[/] test case {}\t[green]... ok[/]", i + 1);
+                        println!("[b]✔[/] test case {}\t[green]... ok[/]", i + 1);
                     }
 
                     Ok(result) => {
                         println!(
-                            "[b]x[/] test case {}\t[red]... FAIL[/]\n\
+                            "[b]✘[/] test case {}\t[red]... FAIL[/]\n\
                              \t[b]args[/]: {}\n\
                              \t[b]got[/]: [red]{}[/]\n\
                              \t[b]expected[/]: [green]{}[/]",
@@ -53,7 +53,7 @@ macro_rules! run_tests {
 
                     Err(error) => {
                         println!(
-                            "[b]x[/] test case {}\t[red]... ERROR[/]\n\
+                            "[b]✘[/] test case {}\t[red]... ERROR[/]\n\
                              \t[b]error[/]: {}",
                             i + 1,
                             format_panic(error)

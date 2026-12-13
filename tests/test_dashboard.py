@@ -297,14 +297,14 @@ class TestSummaryData:
 
         assert recent == [
             (
-                "✓ Two Sum",
+                "✔ Two Sum",
                 Level.BREEZY.label,
                 Language.PYTHON.label,
                 "duration:65",
                 "when:1000",
             ),
             (
-                "x Binary Search",
+                "✘ Binary Search",
                 Level.STEADY.label,
                 Language.RUST.label,
                 "duration:120",
@@ -354,7 +354,7 @@ class TestSummaryData:
         assert frequent == []
         assert best == [
             (
-                "✓ Trap Rain Water",
+                "✔ Trap Rain Water",
                 Level.EDGY.label,
                 Language.RUST.label,
                 "duration:25",

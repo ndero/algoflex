@@ -55,7 +55,7 @@ class SearchScreen(ModalScreen):
         passed = get_passed_problem_ids()
         self.problems = [
             (
-                "✓" if pid in passed else " ",
+                "✔" if pid in passed else " ",
                 pid,
                 questions.get(pid).title,
             )

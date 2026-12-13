@@ -16,7 +16,7 @@ class Level(IntEnum):
         return self.name.title()
 
 
-ICONS = {1: "🐍", 2: "🦀", 3: "🛢️"}
+ICONS = {1: "⚪", 2: "🦀", 3: "⛃"}
 SUFFIXES = {1: ".py", 2: ".rs", 3: ".sql"}
 
 
@@ -55,7 +55,7 @@ class RunStatus(IntEnum):
 
     @property
     def icon(self) -> str:
-        return "🟢" if self is self.PASSED else "🔴"
+        return "✔" if self is self.PASSED else "✘"
 
 
 class Attempt(TypedDict):

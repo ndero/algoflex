@@ -2,7 +2,7 @@ from typing import ClassVar
 
 from textual.app import App, ComposeResult
 from textual.binding import Binding
-from textual.containers import Horizontal, Vertical, VerticalScroll
+from textual.containers import Grid, Vertical, VerticalScroll
 from textual.reactive import reactive
 from textual.widgets import Footer, Markdown, Static
 
@@ -28,33 +28,31 @@ from algoflex.utils import fmt_secs, time_ago
 
 class StatScreen(Vertical):
     DEFAULT_CSS = """
-    Horizontal {
-        Vertical {
-            background: $boost;
-            padding: 1;
-            margin: 1 0;
-        }
-        #passed, #last, #best, #level {
-            padding-top: 1;
-            color: $primary;
-        }
+    Grid {
+        grid-size: 4 2;
+        grid-columns: 1fr 1fr 2fr 1fr;
+        background: $boost;
+        align-vertical: middle;
+        padding-left: 2;
+        margin: 1 0;
+    }
+
+    #passed, #last_attempt, #best_attempt {
+        color: $primary;
     }
     """
 
     def compose(self):
-        with Horizontal():
-            with Vertical():
-                yield Static("[b]Passed[/]")
-                yield Static("0/0", id="passed")
-            with Vertical():
-                yield Static("[b]Last attempt[/]")
-                yield Static("...", id="last")
-            with Vertical():
-                yield Static("[b]Best attempt[/]")
-                yield Static("...", id="best")
-            with Vertical():
-                yield Static("[b]Level[/]")
-                yield Static("...", id="level")
+        with Grid():
+            yield Static("[b]Passed[/]")
+            yield Static("[b]Last attempt:[/]")
+            yield Static("...", id="last_attempt")
+            yield Static("[b]Level[/]")
+
+            yield Static("0/0", id="passed")
+            yield Static("[b]Best attempt:[/]")
+            yield Static("...", id="best_attempt")
+            yield Static("...", id="level")
 
 
 class HomeScreen(App):
@@ -122,8 +120,8 @@ class HomeScreen(App):
 
     def on_mount(self) -> None:
         self.passed = self.query_one("#passed", Static)
-        self.last = self.query_one("#last", Static)
-        self.best = self.query_one("#best", Static)
+        self.last = self.query_one("#last_attempt", Static)
+        self.best = self.query_one("#best_attempt", Static)
         self.level = self.query_one("#level", Static)
         self.problem = self.query_one(Problem)
         self.markdown = self.problem.query_one(Markdown)
@@ -142,12 +140,16 @@ class HomeScreen(App):
         passed, total = get_problem_pass_ratio(self.question.id)
         last_attempts = get_recent_attempts(n=1, problem_id=self.question.id)
         best_attempts = get_best_attempts(n=1, problem_id=self.question.id)
-        best = fmt_secs(best_attempts[0]["elapsed"]) if best_attempts else "..."
 
-        last = "..."
+        last = best = "..."
+
         if last_attempts:
             row = last_attempts[0]
-            last = f"{RunStatus(row['status']).icon} {time_ago(row['created_at'])}"
+            last = f"{RunStatus(row['status']).icon} {fmt_secs(row['elapsed'])} ({time_ago(row['created_at'])})"
+
+        if best_attempts:
+            row = best_attempts[0]
+            best = f"{RunStatus.PASSED.icon} {fmt_secs(row['elapsed'])} ({time_ago(row['created_at'])})"
 
         return markdown, level, passed, total, last, best
 

@@ -215,8 +215,8 @@ class TestStatScreen:
 
         async with app.run_test():
             assert app.query_one("#passed", Static)
-            assert app.query_one("#last", Static)
-            assert app.query_one("#best", Static)
+            assert app.query_one("#last_attempt", Static)
+            assert app.query_one("#best_attempt", Static)
             assert app.query_one("#level", Static)
 
     @pytest.mark.asyncio
@@ -225,8 +225,8 @@ class TestStatScreen:
 
         async with app.run_test():
             assert str(app.query_one("#passed", Static).content) == "0/0"
-            assert str(app.query_one("#last", Static).content) == "..."
-            assert str(app.query_one("#best", Static).content) == "..."
+            assert str(app.query_one("#last_attempt", Static).content) == "..."
+            assert str(app.query_one("#best_attempt", Static).content) == "..."
             assert str(app.query_one("#level", Static).content) == "..."
 
 
@@ -238,8 +238,8 @@ class TestHomeInitialState:
             assert home_app.query_one(Footer)
             assert home_app.query_one("#title", Static)
             assert home_app.query_one("#passed", Static)
-            assert home_app.query_one("#last", Static)
-            assert home_app.query_one("#best", Static)
+            assert home_app.query_one("#last_attempt", Static)
+            assert home_app.query_one("#best_attempt", Static)
             assert home_app.query_one("#level", Static)
             assert home_app.query_one(Markdown)
 
@@ -283,8 +283,10 @@ class TestProblemDetails:
         stub_problem_sources(
             monkeypatch,
             pass_ratio=(3, 5),
-            recent=[{"status": RunStatus.PASSED, "created_at": 1000.0}],
-            best=[{"elapsed": 125.0}],
+            recent=[
+                {"status": RunStatus.PASSED, "created_at": 1000.0, "elapsed": 100.0}
+            ],
+            best=[{"elapsed": 125.0, "created_at": 1000.0}],
             fmt_secs=lambda elapsed: f"{elapsed} seconds",
             time_ago=lambda timestamp: f"{timestamp} ago",
         )
@@ -295,8 +297,8 @@ class TestProblemDetails:
                 Level.BREEZY,
                 3,
                 5,
-                f"{RunStatus.PASSED.icon} 1000.0 ago",
-                "125.0 seconds",
+                f"{RunStatus.PASSED.icon} 100.0 seconds (1000.0 ago)",
+                "✔ 125.0 seconds (1000.0 ago)",
             )
 
     @pytest.mark.asyncio
@@ -304,14 +306,16 @@ class TestProblemDetails:
         stub_problem_sources(
             monkeypatch,
             pass_ratio=(0, 1),
-            recent=[{"status": RunStatus.FAILED, "created_at": 1000.0}],
+            recent=[
+                {"status": RunStatus.FAILED, "created_at": 1000.0, "elapsed": 100.0}
+            ],
             time_ago=lambda timestamp: "1 min ago",
         )
 
         async with home_app.run_test():
             details = home_app.get_problem_details()
 
-            assert details[4] == f"{RunStatus.FAILED.icon} 1 min ago"
+            assert details[4] == f"{RunStatus.FAILED.icon} 100.0 (1 min ago)"
 
 
 # Problem rendering
@@ -326,7 +330,7 @@ class TestProblemRendering:
                 Level.BREEZY,
                 2,
                 4,
-                "✓ 1 min ago",
+                "✔ 1 min ago",
                 "5 mins",
             ),
         )
@@ -336,8 +340,11 @@ class TestProblemRendering:
 
             assert str(home_app.query_one(Markdown).source) == "# Two Sum"
             assert str(home_app.query_one("#passed", Static).content) == "2/4"
-            assert str(home_app.query_one("#last", Static).content) == "✓ 1 min ago"
-            assert str(home_app.query_one("#best", Static).content) == "5 mins"
+            assert (
+                str(home_app.query_one("#last_attempt", Static).content)
+                == "✔ 1 min ago"
+            )
+            assert str(home_app.query_one("#best_attempt", Static).content) == "5 mins"
             assert "Breezy" in str(home_app.query_one("#level", Static).content)
 
 
@@ -456,6 +463,7 @@ class TestActionAttempt:
                     "created_at": 1_000.0,
                     "lang_id": Language.RUST,
                     "status": RunStatus.PASSED,
+                    "elapsed": 100.0,
                 }
             ],
             draft="draft",
@@ -480,6 +488,7 @@ class TestActionAttempt:
                     "created_at": 1_000.0,
                     "lang_id": Language.RUST,
                     "status": RunStatus.PASSED,
+                    "elapsed": 100.0,
                 }
             ],
         )

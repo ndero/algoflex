@@ -103,7 +103,7 @@ class ResultModal(ModalScreen):
 
     async def _write_line(self, line: str, is_stderr: bool) -> None:
         if is_stderr:
-            self._log.write(f"[red][b]x[/] {line}")
+            self._log.write(f"[red][b]✘[/] {line}")
         else:
             self._log.write(line)
 
@@ -135,7 +135,7 @@ class ResultModal(ModalScreen):
 
     def _show_error(self, title: str, message: str) -> None:
         self._log.write(
-            f"[red][b]x[/] {title}\n\t{message}",
+            f"[red][b]✘[/] {title}\n\t{message}",
         )
 
     def _show_success(self) -> None:

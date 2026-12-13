@@ -181,7 +181,7 @@ def run_sql_tests(
 
             if cursor.description is None:
                 print(
-                    "[b]x[/] test case 1\t[red]... FAIL[/]\n"
+                    "[b]✘[/] test case 1\t[red]... FAIL[/]\n"
                     "\t[b]error[/]: Query returned no result set."
                 )
                 return 1
@@ -197,13 +197,13 @@ def run_sql_tests(
             else:
                 message = str(exc)
 
-            print(f"[b]x[/] test case 1\t[red]... ERROR[/]\n\t[b]error[/]: {message}")
+            print(f"[b]✘[/] test case 1\t[red]... ERROR[/]\n\t[b]error[/]: {message}")
             return 1
 
         # Reject unexpectedly large result sets.
         if len(actual_rows) > max_rows:
             print(
-                "[b]x[/] test case 1\t[red]... FAIL[/]\n"
+                "[b]✘[/] test case 1\t[red]... FAIL[/]\n"
                 f"\t[b]error[/]: Query returned more than "
                 f"{max_rows:,} rows."
             )
@@ -226,19 +226,19 @@ def run_sql_tests(
             )
 
             print(
-                "[b]x[/] test case 1\t[red]... FAIL[/]\n"
+                "[b]✘[/] test case 1\t[red]... FAIL[/]\n"
                 f"\n[b]got[/]:\n\n{got}\n"
                 f"\n\n[b]expected[/]:\n\n{expected}"
             )
             return 1
 
-        print("[b]✓[/] test case 1\t[green]... ok[/]")
+        print("[b]✔[/] test case 1\t[green]... ok[/]")
         print("\n passed!")
 
         return 0
 
     except (OSError, sqlite3.Error, ValueError) as exc:
-        print(f"[b]x[/] SQL test setup\t[red]... ERROR[/]\n\t[b]error[/]: {exc!s}")
+        print(f"[b]✘[/] SQL test setup\t[red]... ERROR[/]\n\t[b]error[/]: {exc!s}")
         return 1
 
     finally:
