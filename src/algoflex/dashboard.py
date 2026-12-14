@@ -82,17 +82,28 @@ class Dashboard(Widget):
             height: 3;
         }
 
-        #today, #stats {
+        #score_card {
+            height: auto;
+            align: center middle;
             border: round white 50%;
-            padding: 1 2;
-            margin-bottom: 2;
-            margin-left: 2;
-            margin-right: 2;
-            color: white 70%;
+            margin-bottom: 1;
+        }
+
+
+        #today, #stats {
+            color: white 80%;
         }
 
         #today {
-            display: none;
+            padding: 1;
+            width: 1fr;
+            margin-top: 2;
+            border: round white 50%;
+        }
+
+        #stats {
+            padding-top: 1;
+            width: 1fr;
         }
     }
     """
@@ -115,9 +126,9 @@ class Dashboard(Widget):
                     yield Center(Label("of 0", id="edgy_total"))
             with Center(id="progress"):
                 yield ProgressBar(show_eta=False, id="all")
-            with Center():
-                yield Static("", id="today")
+            with Horizontal(id="score_card"):
                 yield Static("", id="stats")
+                yield Static("You have not yet attempted a problem today.", id="today")
             with Collapsible(title="Recent Attempts", collapsed=False):
                 yield Markdown(id="recent")
             with Collapsible(title="Most Attempted"):
@@ -133,11 +144,15 @@ class Dashboard(Widget):
         self.steady_total = self.query_one("#steady_total", Label)
         self.edgy_total = self.query_one("#edgy_total", Label)
         self.progress_bar = self.query_one("#all", ProgressBar)
+        self.score_card = self.query_one("#score_card", Horizontal)
         self.today = self.query_one("#today", Static)
         self.stats = self.query_one("#stats", Static)
         self.recent_markdown = self.query_one("#recent", Markdown)
         self.frequent_markdown = self.query_one("#frequent", Markdown)
         self.best_markdown = self.query_one("#best", Markdown)
+
+        self.score_card.border_title = "Number of solved problems"
+        self.today.border_title = "Today's highlight"
 
         self.breezy, self.steady, self.edgy = self.problem_levels()
         self.total = (
@@ -290,20 +305,12 @@ class Dashboard(Widget):
         comment, passed, total = self.get_today_highlight()
         if not total:
             return
-        desc = f"[$primary]{comment}![/] Solved [$primary]{passed}[/] problem{'s' if passed != 1 else ''} in [$primary]{total}[/] attempt{'s' if total != 1 else ''} today."
+        desc = f"[$primary]{comment}![/] You solved [$primary]{passed}[/] problem{'s' if passed != 1 else ''} in [$primary]{total}[/] attempt{'s' if total != 1 else ''}."
         self.today.update(desc)
-        self.today.border_title = "Today's highlight"
-        self.today.display = True
 
     def update_stats(self) -> None:
         rows = self.get_stats()
-        table = Table(
-            show_header=True,
-            header_style=None,
-            box=None,
-            expand=True,
-            padding=(0, 1, 1, 1),
-        )
+        table = Table(box=None, padding=(0, 1, 1, 1))
 
         table.add_column("", justify="left", ratio=3)
         for col in ("Today", "This Month", "This Year"):
@@ -313,4 +320,3 @@ class Dashboard(Widget):
             table.add_row(*row)
 
         self.stats.update(table)
-        self.stats.border_title = "Solved problems"

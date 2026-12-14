@@ -103,6 +103,7 @@ class TestComposition:
             assert dashboard_app.query_one("#edgy_complete", Digits)
             assert dashboard_app.query_one("#edgy_total", Label)
             assert dashboard_app.query_one("#all", ProgressBar)
+            assert dashboard_app.query_one("#stats", Static)
             assert dashboard_app.query_one("#today", Static)
             assert dashboard_app.query_one("#recent", Markdown)
             assert dashboard_app.query_one("#frequent", Markdown)
@@ -390,21 +391,6 @@ class TestUpdateProgress:
 
 class TestUpdateHighlight:
     @pytest.mark.asyncio
-    async def test_hides_highlight_when_no_attempts(
-        self, dashboard_app, fake_questions, monkeypatch
-    ):
-        monkeypatch.setattr(dashboard, "get_attempts_for_period", lambda period: (0, 0))
-
-        async with dashboard_app.run_test():
-            widget = dashboard_app.query_one(Dashboard)
-
-            assert widget.today.display is False
-
-            widget.update_highlight()
-
-            assert widget.today.display is False
-
-    @pytest.mark.asyncio
     async def test_displays_today_summary(
         self, dashboard_app, fake_questions, monkeypatch
     ):
@@ -416,13 +402,10 @@ class TestUpdateHighlight:
 
             widget.update_highlight()
 
-            assert widget.today.display is True
-            assert widget.today.border_title == "Today's highlight"
-
             rendered = str(widget.today.render())
 
             assert "Solid!" in rendered
-            assert "Solved" in rendered
+            assert "solved" in rendered
             assert "2" in rendered
             assert "4" in rendered
 
@@ -572,16 +555,3 @@ class TestSolvedProblems:
             "This Year",
         ]
         assert table.row_count == len(Language)
-
-    def test_update_stats_sets_border_title(self, monkeypatch):
-        widget = Dashboard()
-        widget.stats = MagicMock()
-        monkeypatch.setattr(
-            dashboard,
-            "get_attempts_for_period",
-            lambda period, lang_id=None: (0, 0),
-        )
-
-        widget.update_stats()
-
-        assert widget.stats.border_title == "Solved problems"
