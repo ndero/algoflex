@@ -121,10 +121,10 @@ class AttemptScreen(Screen):
             self.best = best_attempt["elapsed"]
 
         for attempt in attempts:
-            md += f"\n|- {RunStatus(attempt['status']).icon} {time_ago(attempt['created_at'])}   \t({fmt_secs(attempt['elapsed'])}) "
+            md += f"\n|- {RunStatus(attempt['status']).icon} {time_ago(attempt['created_at'])}   \t({fmt_secs(attempt['elapsed'])}) \t"
             md += Language(attempt["lang_id"]).icon
             if best_attempt and best_attempt["attempt_id"] == attempt["attempt_id"]:
-                md += "\t<--- best"
+                md += "   <--- best"
             md += "\n|"
 
         return md.rstrip("|")
@@ -134,12 +134,12 @@ class AttemptScreen(Screen):
         md = ""
 
         for attempt in attempts:
-            if RunStatus(attempt["status"]) is RunStatus.PASSED:
-                language = Language(attempt["lang_id"])
-
+            if (
+                RunStatus(attempt["status"]) is RunStatus.PASSED
+                and Language(attempt["lang_id"]) is self.language
+            ):
                 md += f"### {time_ago(attempt['created_at'])}\t"
-                md += language.icon
-                md += f"\n```{language.slug}\n{attempt['code']}\n```\n"
+                md += f"\n```{self.language.slug}\n{attempt['code']}\n```\n"
 
         return md
 
@@ -187,3 +187,4 @@ class AttemptScreen(Screen):
         code = self.question.starter_for(language)
         self.editor.text = self.draft["code"] if self.draft else code
         self.editor.language = language.slug
+        self.update_attempt_view()

@@ -261,10 +261,9 @@ class TestSolutions:
 
         assert "print('hello')" in result
         assert "broken code" not in result
-        assert Language.PYTHON.icon in result
         assert "100.0 ago" in result
 
-    def test_supports_multiple_languages(self, monkeypatch):
+    def test__only_includes_current_language_attempts(self, monkeypatch):
         attempts = [
             make_attempt(
                 status=RunStatus.PASSED,
@@ -285,9 +284,7 @@ class TestSolutions:
         result = self.make_screen().get_solutions(attempts)
 
         assert "print('python')" in result
-        assert 'println!("rust");' in result
-        assert f"```{Language.PYTHON.slug}" in result
-        assert f"```{Language.RUST.slug}" in result
+        assert 'println!("rust");' not in result
 
     def test_returns_empty_string_for_no_attempts(self):
         assert self.make_screen().get_solutions([]) == ""

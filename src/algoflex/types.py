@@ -16,7 +16,7 @@ class Level(IntEnum):
         return self.name.title()
 
 
-ICONS = {1: "⚪", 2: "🦀", 3: "⛃"}
+ICONS = {1: "🔵", 2: "🦀", 3: "⛃"}
 SUFFIXES = {1: ".py", 2: ".rs", 3: ".sql"}
 
 
