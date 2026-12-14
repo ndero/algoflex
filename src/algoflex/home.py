@@ -30,7 +30,7 @@ class StatScreen(Vertical):
     DEFAULT_CSS = """
     Grid {
         grid-size: 4 2;
-        grid-columns: 1fr 1fr 2fr 1fr;
+        grid-columns: 2fr 5fr 5fr 2fr;
         background: $boost;
         align-vertical: middle;
         padding-left: 2;
@@ -45,13 +45,13 @@ class StatScreen(Vertical):
     def compose(self):
         with Grid():
             yield Static("[b]Passed[/]")
-            yield Static("[b]Last attempt:[/]")
-            yield Static("...", id="last_attempt")
+            yield Static("[b]Best attempt[/]")
+            yield Static("[b]Last attempt[/]")
             yield Static("[b]Level[/]")
 
             yield Static("0/0", id="passed")
-            yield Static("[b]Best attempt:[/]")
             yield Static("...", id="best_attempt")
+            yield Static("...", id="last_attempt")
             yield Static("...", id="level")
 
 
