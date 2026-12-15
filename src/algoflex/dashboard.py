@@ -1,3 +1,4 @@
+from collections import Counter
 from random import choice
 
 from rich.table import Table
@@ -213,19 +214,25 @@ class Dashboard(Widget):
         across today, this month and this year.
         Return them as a single row for each language, with the columns being the three periods."""
 
-        return [
-            [
-                Language(lang).label,
-                *[
-                    f"[#0178D4]{passed}[/]"
-                    for passed, _ in (
-                        get_attempts_for_period(period, lang)
-                        for period in ("day", "month", "year")
-                    )
-                ],
-            ]
-            for lang in Language
-        ]
+        language_totals = Counter(
+            lang for qid in q.ids for lang in q.get(qid).languages
+        )
+
+        rows = []
+        for lang in Language:
+            day_passed, _ = get_attempts_for_period("day", lang)
+            month_passed, _ = get_attempts_for_period("month", lang)
+            year_passed, _ = get_attempts_for_period("year", lang)
+
+            rows.append(
+                [
+                    lang.label,
+                    f"[#0178D4]{day_passed}[/]",
+                    f"[#0178D4]{month_passed}[/]",
+                    f"[#0178D4]{year_passed}[/][dim]/{language_totals[lang]}[/]",
+                ]
+            )
+        return rows
 
     def get_summary(self) -> tuple[list, list, list]:
         recent_attempts = get_recent_attempts(n=9)

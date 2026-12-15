@@ -18,11 +18,31 @@ class FakeQuestions:
 
     def __init__(self):
         self._questions = {
-            1: SimpleNamespace(title="Two Sum", level=Level.BREEZY),
-            2: SimpleNamespace(title="Valid Parentheses", level=Level.BREEZY),
-            3: SimpleNamespace(title="Binary Search", level=Level.STEADY),
-            4: SimpleNamespace(title="Merge Intervals", level=Level.STEADY),
-            5: SimpleNamespace(title="Trap Rain Water", level=Level.EDGY),
+            1: SimpleNamespace(
+                title="Two Sum",
+                level=Level.BREEZY,
+                languages=[Language.PYTHON, Language.RUST],
+            ),
+            2: SimpleNamespace(
+                title="Valid Parentheses",
+                level=Level.BREEZY,
+                languages=[Language.PYTHON],
+            ),
+            3: SimpleNamespace(
+                title="Binary Search",
+                level=Level.STEADY,
+                languages=[Language.PYTHON, Language.SQL],
+            ),
+            4: SimpleNamespace(
+                title="Merge Intervals",
+                level=Level.STEADY,
+                languages=[Language.RUST],
+            ),
+            5: SimpleNamespace(
+                title="Trap Rain Water",
+                level=Level.EDGY,
+                languages=[Language.SQL],
+            ),
         }
 
     def get(self, problem_id):
@@ -487,7 +507,7 @@ class TestSolvedProblems:
         """Return a fake `get_attempts_for_period` keyed by period."""
         return lambda period, lang_id=None: values[period]
 
-    def test_get_stats_returns_a_row_per_language(self, monkeypatch):
+    def test_get_stats_returns_a_row_per_language(self, monkeypatch, fake_questions):
         widget = Dashboard()
         monkeypatch.setattr(
             dashboard,
@@ -500,7 +520,9 @@ class TestSolvedProblems:
         assert len(rows) == len(Language)
         assert [row[0] for row in rows] == [lang.label for lang in Language]
 
-    def test_get_stats_queries_each_period_per_language(self, monkeypatch):
+    def test_get_stats_queries_each_period_per_language(
+        self, monkeypatch, fake_questions
+    ):
         widget = Dashboard()
         calls = []
 
@@ -518,7 +540,7 @@ class TestSolvedProblems:
         assert set(calls) == expected
         assert len(calls) == len(expected)
 
-    def test_get_stats_formats_passed_counts(self, monkeypatch):
+    def test_get_stats_formats_passed_counts(self, monkeypatch, fake_questions):
         widget = Dashboard()
         monkeypatch.setattr(
             dashboard,
@@ -528,14 +550,20 @@ class TestSolvedProblems:
 
         rows = widget.get_stats()
 
-        for row in rows:
-            assert row[1:] == [
-                "[#0178D4]1[/]",
-                "[#0178D4]2[/]",
-                "[#0178D4]3[/]",
-            ]
+        # Totals from FakeQuestions: Python=3, Rust=2, SQL=2
+        expected_totals = {
+            Language.PYTHON: 3,
+            Language.RUST: 2,
+            Language.SQL: 2,
+        }
+        for row, lang in zip(rows, Language):
+            assert row[1] == "[#0178D4]1[/]"
+            assert row[2] == "[#0178D4]2[/]"
+            assert row[3] == f"[#0178D4]3[/][dim]/{expected_totals[lang]}[/]"
 
-    def test_update_stats_builds_table_with_columns_and_rows(self, monkeypatch):
+    def test_update_stats_builds_table_with_columns_and_rows(
+        self, monkeypatch, fake_questions
+    ):
         widget = Dashboard()
         widget.stats = MagicMock()
         monkeypatch.setattr(
