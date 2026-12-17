@@ -33,7 +33,7 @@ class Dashboard(Widget):
     DEFAULT_CSS = """
     Dashboard {
         overflow-y: auto;
-        width: 52vw;
+        width: 54vw;
         border-left: vkey $boost;
         border-right: vkey $boost;
         padding: 1 2;
@@ -43,7 +43,7 @@ class Dashboard(Widget):
         offset-x: 100vw;
         transition: offset 100ms;
         &.-visible {
-            offset-x: 48vw;
+            offset-x: 46vw;
         }
 
         Bar {
@@ -99,7 +99,7 @@ class Dashboard(Widget):
             padding: 1;
             width: 1fr;
             margin-top: 2;
-            border: round white 50%;
+            border: blank white 50%;
         }
 
         #stats {
@@ -153,7 +153,7 @@ class Dashboard(Widget):
         self.best_markdown = self.query_one("#best", Markdown)
 
         self.score_card.border_title = "Number of solved problems"
-        self.today.border_title = "Today's highlight"
+        self.today.border_title = "🕰\tToday's highlight"
 
         self.breezy, self.steady, self.edgy = self.problem_levels()
         self.total = (
