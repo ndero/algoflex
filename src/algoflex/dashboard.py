@@ -311,6 +311,7 @@ class Dashboard(Widget):
     def update_highlight(self) -> None:
         comment, passed, total = self.get_today_highlight()
         if not total:
+            self.today.update("You have not yet attempted a problem today.")
             return
         desc = f"[$primary]{comment}![/] You solved [$primary]{passed}[/] problem{'s' if passed != 1 else ''} in [$primary]{total}[/] attempt{'s' if total != 1 else ''}."
         self.today.update(desc)
