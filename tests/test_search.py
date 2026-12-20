@@ -6,12 +6,14 @@ from textual.widgets import Input, Label, ListView
 
 from algoflex import search
 from algoflex.search import SearchScreen
+from algoflex.types import Level
 
 
 # Test doubles and helper app
 class FakeQuestion:
-    def __init__(self, title: str) -> None:
+    def __init__(self, title: str, level: Level) -> None:
         self.title = title
+        self.level = level
 
 
 class FakeQuestions:
@@ -19,10 +21,10 @@ class FakeQuestions:
 
     def __init__(self) -> None:
         self._questions = {
-            1: FakeQuestion("Two Sum"),
-            2: FakeQuestion("Valid Parentheses"),
-            3: FakeQuestion("Binary Search"),
-            4: FakeQuestion("Merge Intervals"),
+            1: FakeQuestion("Two Sum", Level.BREEZY),
+            2: FakeQuestion("Valid Parentheses", Level.STEADY),
+            3: FakeQuestion("Binary Search", Level.BREEZY),
+            4: FakeQuestion("Merge Intervals", Level.EDGY),
         }
 
     def get(self, problem_id: int) -> FakeQuestion:
@@ -106,10 +108,10 @@ class TestProblemList:
     async def test_builds_problem_data(self, search_app):
         async with search_app.run_test():
             assert search_app.screen.problems == [
-                (" ", 1, "Two Sum"),
-                ("✔", 2, "Valid Parentheses"),
-                (" ", 3, "Binary Search"),
-                (" ", 4, "Merge Intervals"),
+                (" ", 1, "Two Sum", Level.BREEZY),
+                ("✔", 2, "Valid Parentheses", Level.STEADY),
+                (" ", 3, "Binary Search", Level.BREEZY),
+                (" ", 4, "Merge Intervals", Level.EDGY),
             ]
 
     @pytest.mark.asyncio
@@ -133,6 +135,23 @@ class TestProblemList:
                 "item-3",
                 "item-4",
             ]
+
+    @pytest.mark.parametrize(
+        ("index", "expected_label"),
+        [
+            (0, "Breezy"),
+            (1, "Steady"),
+            (2, "Breezy"),
+            (3, "Edgy"),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_displays_level_label(self, search_app, index, expected_label):
+        async with search_app.run_test():
+            results = search_app.screen.query_one("#results", ListView)
+            labels = list(results.query(Label))
+
+            assert expected_label in str(labels[index].render())
 
 
 # Filtering
@@ -168,6 +187,29 @@ class TestFiltering:
 
             assert len(results.children) == 1
             assert results.children[0].id == "item-3"
+
+    @pytest.mark.parametrize(
+        ("level", "expected_ids"),
+        [
+            (Level.BREEZY, {"item-1", "item-3"}),
+            (Level.STEADY, {"item-2"}),
+            (Level.EDGY, {"item-4"}),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_filters_by_level_label(self, search_app, level, expected_ids):
+        async with search_app.run_test() as pilot:
+            results = await apply_filter(pilot, search_app, level.label)
+
+            assert {item.id for item in results.children} == expected_ids
+
+    @pytest.mark.asyncio
+    async def test_level_filter_is_case_insensitive(self, search_app):
+        async with search_app.run_test() as pilot:
+            results = await apply_filter(pilot, search_app, Level.EDGY.label.upper())
+
+            assert len(results.children) == 1
+            assert results.children[0].id == "item-4"
 
     @pytest.mark.asyncio
     async def test_no_matches_returns_empty_results(self, search_app):

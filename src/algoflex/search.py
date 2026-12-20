@@ -7,6 +7,7 @@ from textual.widgets import Footer, Input, Label, ListItem, ListView
 
 from algoflex.db import get_passed_problem_ids
 from algoflex.questions import questions
+from algoflex.types import Level
 
 
 class SearchScreen(ModalScreen):
@@ -20,8 +21,8 @@ class SearchScreen(ModalScreen):
     }
 
     #dialog {
-        height: 80vh;
-        width: 60vw;
+        height: 84vh;
+        width: 48vw;
         background: $boost;
         padding: 1 2;
     }
@@ -34,11 +35,16 @@ class SearchScreen(ModalScreen):
         padding: 1;
         margin: 0 1;
     }
+
+    SearchScreen ListView > ListItem.-highlight,  
+    SearchScreen ListView:focus > ListItem.-highlight {
+       background: $boost;   
+    }
     """
 
     def __init__(self) -> None:
         super().__init__()
-        self.problems: list[tuple[str, int, str]] = []
+        self.problems: list[tuple[str, int, str, Level]] = []
 
     def compose(self) -> ComposeResult:
         with Vertical(id="dialog"):
@@ -58,6 +64,7 @@ class SearchScreen(ModalScreen):
                 "✔" if pid in passed else " ",
                 pid,
                 questions.get(pid).title,
+                questions.get(pid).level,
             )
             for pid in questions.ids
         ]
@@ -65,15 +72,19 @@ class SearchScreen(ModalScreen):
 
     async def on_input_changed(self, event: Input.Changed) -> None:
         target = event.value.strip().casefold()
-        results = [p for p in self.problems if (target in p[2].casefold())]
+        results = [
+            p
+            for p in self.problems
+            if (target in f"{p[2]} {Level(p[3]).label}".casefold())
+        ]
         await self.update_results(results)
 
     async def update_results(self, results) -> None:
         await self.list_view.clear()
-        for passed, pid, title in results:
+        for passed, pid, title, level in results:
             self.list_view.append(
                 ListItem(
-                    Label(f"{passed} [b]{title}[/]"),
+                    Label(f"{passed} {title}  [{level.color}]{level.label}[/]"),
                     id=f"item-{pid}",
                 )
             )
