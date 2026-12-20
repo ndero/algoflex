@@ -5,6 +5,8 @@ from functools import cached_property
 from pathlib import Path
 from typing import TypedDict
 
+LEVEL_COLORS = {1: "green 90%", 2: "orange 70%", 3: "red 70%"}
+
 
 class Level(IntEnum):
     BREEZY = 1
@@ -14,6 +16,10 @@ class Level(IntEnum):
     @property
     def label(self) -> str:
         return self.name.title()
+
+    @property
+    def color(self) -> str:
+        return LEVEL_COLORS[self]
 
 
 ICONS = {1: "🔵", 2: "🦀", 3: "⛃"}

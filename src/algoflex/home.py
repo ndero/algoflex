@@ -1,7 +1,7 @@
 from typing import ClassVar
 
 from textual.app import App, ComposeResult
-from textual.binding import Binding
+from textual.binding import Binding, BindingType
 from textual.containers import Grid, Vertical, VerticalScroll
 from textual.reactive import reactive
 from textual.widgets import Footer, Markdown, Static
@@ -56,7 +56,7 @@ class StatScreen(Vertical):
 
 
 class HomeScreen(App):
-    BINDINGS: ClassVar[list[Binding]] = [
+    BINDINGS: ClassVar[list[BindingType]] = [
         Binding("a", "attempt", "attempt", tooltip="Attempt this question"),
         Binding("p", "previous", "previous", tooltip="Previous question"),
         Binding("n", "next", "next", tooltip="Next question"),
@@ -157,9 +157,7 @@ class HomeScreen(App):
         markdown, level, passed, total, last, best = self.get_problem_details()
         self.markdown.update(markdown)
         self.problem.scroll_home()
-        self.level.update(
-            f"[{self.LEVEL_COLORS.get(level, '$primary')}]{level.label}[/]"
-        )
+        self.level.update(f"[{level.color}]{level.label}[/]")
 
         self.passed.update(f"{passed!s}/{total!s}")
         self.last.update(f"{last}")
