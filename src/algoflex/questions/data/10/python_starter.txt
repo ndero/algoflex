@@ -1,2 +1,2 @@
-def single_num(nums: list[int]) -> int:
+def single_number(nums: list[int]) -> int:
     # your move
