@@ -70,13 +70,20 @@ class SearchScreen(ModalScreen):
         ]
         await self.update_results(self.problems)
 
+    def matches(self, query: str, text: str) -> bool:
+        text = text.casefold()
+
+        return query in text or query in "".join(word[0] for word in text.split())
+
     async def on_input_changed(self, event: Input.Changed) -> None:
         target = event.value.strip().casefold()
+
         results = [
             p
             for p in self.problems
-            if (target in f"{p[2]} {Level(p[3]).label}".casefold())
+            if self.matches(target, f"{p[2]} {Level(p[3]).label}")
         ]
+
         await self.update_results(results)
 
     async def update_results(self, results) -> None:
