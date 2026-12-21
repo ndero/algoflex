@@ -62,7 +62,8 @@ class HomeScreen(App):
         Binding("n", "next", "next", tooltip="Next question"),
         Binding("s", "search", "search", tooltip="Search for a question"),
         Binding("ctrl+s", "shuffle", "shuffle", tooltip="Shuffle questions"),
-        Binding("d", "dashboard", "dashboard", tooltip="Show dashboard"),
+        Binding("d", "show_dashboard", "dashboard", tooltip="Show dashboard"),
+        Binding("escape", "hide_dashboard", description="hide dashboard"),
     ]
 
     DEFAULT_CSS = """
@@ -166,6 +167,7 @@ class HomeScreen(App):
     def watch_show_dashboard(self, show_dashboard) -> None:
         dashboard = self.query_one(Dashboard)
         dashboard.set_class(show_dashboard, "-visible")
+        self.refresh_bindings()
 
     def action_attempt(self) -> None:
         if self.show_dashboard:
@@ -213,10 +215,13 @@ class HomeScreen(App):
         self.problems = order_problems(self.problems, seed=new_shuffle_seed())
         self.index = 0
 
-    def action_dashboard(self) -> None:
-        self.show_dashboard = not self.show_dashboard
+    def action_show_dashboard(self) -> None:
+        self.show_dashboard = True
 
-    def check_action(self, action, parameters) -> bool | None:
+    def action_hide_dashboard(self) -> None:
+        self.show_dashboard = False
+
+    def check_action(self, action: str, parameters: tuple) -> bool | None:
         """
         Returns:
             True  - show footer key active
@@ -229,11 +234,21 @@ class HomeScreen(App):
             "previous",
             "search",
             "shuffle",
-            "dashboard",
+            "show_dashboard",
+            "hide_dashboard",
         }:
             return False
+
+        if action == "show_dashboard":
+            return not self.show_dashboard
+
+        if action == "hide_dashboard":
+            return self.show_dashboard
+
         if self.index == self.problems_count - 1 and action == "next":
-            return
+            return None
+
         if self.index == 0 and action == "previous":
-            return
+            return None
+
         return True

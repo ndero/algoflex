@@ -412,10 +412,10 @@ class TestDashboardVisibility:
         async with home_app.run_test():
             assert home_app.show_dashboard is False
 
-            home_app.action_dashboard()
+            home_app.action_show_dashboard()
             assert home_app.show_dashboard is True
 
-            home_app.action_dashboard()
+            home_app.action_hide_dashboard()
             assert home_app.show_dashboard is False
 
     @pytest.mark.asyncio
@@ -783,4 +783,5 @@ class TestActionAvailability:
             assert home_app.check_action("previous", []) is False
             assert home_app.check_action("search", []) is False
             assert home_app.check_action("shuffle", []) is False
-            assert home_app.check_action("dashboard", []) is False
+            assert home_app.check_action("show_dashboard", []) is False
+            assert home_app.check_action("hide_dashboard", []) is False
