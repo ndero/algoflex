@@ -111,7 +111,11 @@ async def _run_rust(
         stderr=asyncio.subprocess.PIPE,
     )
 
-    stdout, stderr = await compile_proc.communicate()
+    try:
+        stdout, stderr = await compile_proc.communicate()
+    except asyncio.CancelledError:
+        await _kill_process(compile_proc)
+        raise
 
     if compile_proc.returncode != 0:
         return ExecutionResult(
@@ -167,11 +171,18 @@ async def _collect_process(
             proc.wait(),
             timeout=timeout,
         )
+
+        stdout, stderr = await asyncio.gather(
+            stdout_task,
+            stderr_task,
+        )
+
     except TimeoutError:
-        proc.kill()
-        await proc.wait()
+        await _kill_process(proc)
+
         stdout_task.cancel()
         stderr_task.cancel()
+
         await asyncio.gather(
             stdout_task,
             stderr_task,
@@ -179,6 +190,20 @@ async def _collect_process(
         )
 
         return ExecutionResult(status=RunStatus.TIMEOUT)
+
+    except asyncio.CancelledError:
+        await _kill_process(proc)
+
+        stdout_task.cancel()
+        stderr_task.cancel()
+
+        await asyncio.gather(
+            stdout_task,
+            stderr_task,
+            return_exceptions=True,
+        )
+
+        raise  # re-raising allows textual to recognize that it's worker was cancelled.
     else:
         stdout, stderr = await asyncio.gather(
             stdout_task,
@@ -192,3 +217,14 @@ async def _collect_process(
         stdout=stdout,
         stderr=stderr,
     )
+
+
+async def _kill_process(proc: asyncio.subprocess.Process) -> None:
+    # terminate child process and wait for it to finish
+    if proc.returncode is None:
+        try:
+            proc.kill()
+        except ProcessLookupError:
+            pass
+
+    await proc.wait()

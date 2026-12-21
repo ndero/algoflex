@@ -75,14 +75,15 @@ class ResultModal(ModalScreen):
 
         self.start_loading()
 
-        result = await run_solution(
-            self.user_code,
-            self.question.tests_for(self.language),
-            self.language,
-            on_line=self._write_line,
-        )
-
-        self.stop_loading()
+        try:
+            result = await run_solution(
+                self.user_code,
+                self.question.tests_for(self.language),
+                self.language,
+                on_line=self._write_line,
+            )
+        finally:
+            self.stop_loading()
 
         if result.status is RunStatus.COMPILE_ERROR:
             self._show_error("compilation failed", result.stderr)
