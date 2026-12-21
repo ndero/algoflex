@@ -153,7 +153,7 @@ class Dashboard(Widget):
         self.best_markdown = self.query_one("#best", Markdown)
 
         self.score_card.border_title = "Number of solved problems"
-        self.today.border_title = "🕰\tToday's highlight"
+        self.today.border_title = "🕰\tDay's highlight"
 
         self.breezy, self.steady, self.edgy = self.problem_levels()
         self.total = (
@@ -313,7 +313,7 @@ class Dashboard(Widget):
         if not total:
             self.today.update("You have not yet attempted a problem today.")
             return
-        desc = f"[$primary]{comment}![/] You solved [$primary]{passed}[/] problem{'s' if passed != 1 else ''} in [$primary]{total}[/] attempt{'s' if total != 1 else ''}."
+        desc = f"[$primary]{comment}![/] You solved [$primary]{passed}[/] problem{'s' if passed != 1 else ''} in [$primary]{total}[/] attempt{'s' if total != 1 else ''} today."
         self.today.update(desc)
 
     def update_stats(self) -> None:

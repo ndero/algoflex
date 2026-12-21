@@ -3,7 +3,7 @@ from time import monotonic
 from typing import ClassVar
 
 from textual.app import ComposeResult
-from textual.binding import Binding
+from textual.binding import Binding, BindingType
 from textual.containers import Horizontal, ScrollableContainer, Vertical
 from textual.screen import Screen
 from textual.widgets import Footer, Markdown, Static, TabbedContent, TextArea
@@ -16,7 +16,7 @@ from algoflex.utils import fmt_secs, time_ago
 
 
 class AttemptScreen(Screen):
-    BINDINGS: ClassVar[list[Binding]] = [
+    BINDINGS: ClassVar[list[BindingType]] = [
         Binding("ctrl+s", "submit", "submit", tooltip="Submit your solution"),
         Binding(
             "ctrl+l", "maximize", "max/min editor", tooltip="maximize/minimize editor"
