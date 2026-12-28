@@ -1,4 +1,4 @@
-def reachable_cities(
+def find_city(
     n: int,
     edges: list[list[int]],
     k: int

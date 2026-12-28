@@ -69,4 +69,4 @@ test_cases = [
 ]
 
 if __name__ == "__main__":
-    sys.exit(run_python_tests(split_array, test_cases))  # noqa: F821 # type: ignore
+    sys.exit(run_python_tests(max_min_cost, test_cases))  # noqa: F821 # type: ignore

@@ -163,4 +163,4 @@ test_cases = [
 ]
 
 if __name__ == "__main__":
-    sys.exit(run_python_tests(reachable_cities, test_cases))  # type: ignore  # noqa: F821
+    sys.exit(run_python_tests(find_city, test_cases))  # type: ignore  # noqa: F821

@@ -1,2 +1,2 @@
-def split_array(nums: list[int], k: int) -> int:
+def max_min_cost(nums: list[int], k: int) -> int:
     # your move 

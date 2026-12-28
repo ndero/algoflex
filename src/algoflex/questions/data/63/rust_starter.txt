@@ -1,4 +1,4 @@
-fn reachable_cities(
+fn find_city(
     n: i32,
     edges: &[Vec<i32>],
     k: i32

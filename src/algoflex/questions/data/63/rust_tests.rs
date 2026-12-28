@@ -98,6 +98,6 @@ fn main() {
     ];
 
     std::process::exit(run_tests!(&test_cases, |input| {
-        reachable_cities(input.0, &input.1, input.2)
+        find_city(input.0, &input.1, input.2)
     }));
 }
