@@ -1,4 +1,4 @@
-### Count strongly connected components (SCCs)
+### Number of strongly connected components (SCCs)
 Given a directed graph with `n` vertices labelled from 0 to n - 1 and a list of `edges` where each edge indicate a directed path `[u, v]`. Find the number of Strongly Connected Components (SCCs) in the graph.
 
 > A Strongly Connected Component of a directed graph is a maximal set of vertices such that for every pair of vertices `u` and `v` in the component, there is a directed path from `u` to `v` and a directed path from `v` to `u`. In other words, every vertex in an SCC is reachable from every other vertex in that component.

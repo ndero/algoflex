@@ -1,4 +1,4 @@
-### Longest common substring (LCS)
+### Longest common substring
 Given two strings `text1` and `text2`, return their longest common substring. If there is no common substring, return `''`.
 
 > A substring of a string is a new string generated from the original string with adjacent characters. For example, "rain" is a substring of "grain".

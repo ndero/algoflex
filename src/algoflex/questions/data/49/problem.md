@@ -1,4 +1,4 @@
-### Minimum height trees (MHTs)
+### Minimum height trees
 Given an integer `n` representing number of nodes in a tree and an array of `n-1` edges where edges[i] = [a, b] represent an undirected edge between nodes a and b. Return a list of minimum height trees root labels sorted in a non decreasing order.
 
 The nodes are labelled from 0 to n - 1.
