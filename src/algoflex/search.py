@@ -73,7 +73,7 @@ class SearchScreen(ModalScreen):
     def matches(self, query: str, text: str) -> bool:
         text = text.casefold()
 
-        return query in text or query in "".join(word[0] for word in text.split())
+        return query in text or query in "".join(word[0] for word in text.split()[:-1])
 
     async def on_input_changed(self, event: Input.Changed) -> None:
         target = event.value.strip().casefold()
