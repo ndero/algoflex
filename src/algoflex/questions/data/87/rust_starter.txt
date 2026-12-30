@@ -1,0 +1,3 @@
+fn longest_sequence(nums: &[i32]) -> usize {
+    // your move 
+}

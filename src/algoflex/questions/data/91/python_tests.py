@@ -44,4 +44,4 @@ test_cases = [
 ]
 
 if __name__ == "__main__":
-    sys.exit(run_python_tests(go_bananas, test_cases))  # noqa: F821 # type: ignore
+    sys.exit(run_python_tests(min_eating_speed, test_cases))  # noqa: F821 # type: ignore

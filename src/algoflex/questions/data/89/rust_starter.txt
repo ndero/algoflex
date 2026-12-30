@@ -1,0 +1,3 @@
+fn remove_duplicates(nums: &mut [i32]) -> usize {
+    // your move 
+}

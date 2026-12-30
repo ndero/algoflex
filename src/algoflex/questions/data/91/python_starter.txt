@@ -1,2 +1,2 @@
-def go_bananas(piles: list[int], h: int) -> int:
+def min_eating_speed(piles: list[int], h: int) -> int:
     # your move 
