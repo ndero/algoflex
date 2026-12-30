@@ -1,0 +1,19 @@
+#[derive(PartialEq, Eq, Clone, Debug)]
+struct ListNode {
+    val: i32,
+    next: Option<Box<ListNode>>,
+}
+
+impl ListNode {
+    #[inline]
+    fn new(val: i32) -> Self {
+        ListNode { val, next: None }
+    }
+}
+
+fn add_two_numbers(
+    head1: Option<Box<ListNode>>,
+    head2: Option<Box<ListNode>>,
+) -> Option<Box<ListNode>> {
+    todo!()
+}
